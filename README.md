@@ -1,7 +1,9 @@
 # Sistema Distribuido de 3 Capas en VMs
 
 **Materia:** Seminario De Actualización II 2026
+
 **Alumno:** Villalba Franco Javier 
+
 **Fecha:** 12 de Mayo 2026
 
 ---

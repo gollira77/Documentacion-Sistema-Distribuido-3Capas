@@ -8,7 +8,7 @@
 
 ## Descripción del Proyecto
 
-Implementación de un sistema de registro de alumnos distribuido en 3 máquinas virtuales Linux (Ubuntu 22.04) corriendo en VirtualBox, cada una con una responsabilidad específica:
+Implementación del sistema de registro de alumnos distribuido en 3 máquinas virtuales Linux (Ubuntu 22.04) corriendo en VirtualBox, cada una con una responsabilidad específica:
 
 |      VMs      |          Rol          |  IP NAT   |   IP Interna  | Puerto |
 |---------------|-----------------------|-----------|---------------|--------|
@@ -111,6 +111,11 @@ En cada VM editar el archivo de red:
 
 ```bash
 sudo nano /etc/netplan/00-installer-config.yaml
+```
+
+Cuando termines de editar aplicas los cambios con estos comandos:
+
+```bash
 sudo chmod 600 /etc/netplan/00-installer-config.yaml
 sudo netplan apply
 ```
@@ -134,6 +139,8 @@ network:
         - 192.168.56.10/24
 ```
 
+Lo mismo que el VM1 pero modificando esta parte:
+
 **VM2** (cambiar IPs):
 ```yaml
     enp0s3:
@@ -143,6 +150,8 @@ network:
       addresses:
         - 192.168.56.11/24
 ```
+
+Lo mismo que el VM1 pero modificando esta parte:
 
 **VM3** (cambiar IPs):
 ```yaml
@@ -373,15 +382,7 @@ http://localhost:8080/Sistema
 
 ## Errores Encontrados y Aprendizajes
 
-### Error 1 — SSH: Permission denied (publickey, password)
-**Qué pasó:** Al intentar conectarme por SSH a la VM puse el usuario `alumno` pero durante la instalación había creado el usuario `frank`.  
-**Causa:** No recordaba el nombre de usuario creado durante la instalación.  
-**Solución:** Entrar a la ventana de VirtualBox y ver el prompt del sistema, que muestra el usuario real (`frank@db-server`).  
-**Aprendizaje:** Siempre anotar el usuario y contraseña creados durante la instalación. El prompt de Linux siempre muestra `usuario@hostname`.
-
----
-
-### Error 2 — Netplan: unknown key 'vi'
+### Error 1 — Netplan: unknown key 'vi'
 **Qué pasó:** Al editar el archivo YAML de netplan apareció el error `unknown key 'vi'`.  
 **Causa:** Al pegar el contenido desde el chat, la línea `via: 10.0.2.2` se cortó y quedó `vi:` en una línea y `10.0.2.2` en otra.  
 **Solución:** Corregir la indentación manualmente en nano y aplicar permisos correctos con `chmod 600`.  
@@ -389,7 +390,7 @@ http://localhost:8080/Sistema
 
 ---
 
-### Error 3 — Netplan: Permissions too open
+### Error 2 — Netplan: Permissions too open
 **Qué pasó:** `WARNING: Permissions for /etc/netplan/00-installer-config.yaml are too open`.  
 **Causa:** El archivo de configuración de red tenía permisos demasiado abiertos (644 en lugar de 600).  
 **Solución:** `sudo chmod 600 /etc/netplan/00-installer-config.yaml`  
@@ -397,7 +398,7 @@ http://localhost:8080/Sistema
 
 ---
 
-### Error 4 — IP dinámica en VMs clonadas
+### Error 3 — IP dinámica en VMs clonadas
 **Qué pasó:** Al clonar VM1 para crear VM2 y VM3, ambas arrancaron con la misma IP `10.0.2.15`, generando conflicto de red.  
 **Causa:** El clon copia exactamente la configuración de red de la VM original.  
 **Solución:** Entrar a cada VM clonada directo desde la ventana de VirtualBox (no por SSH) y editar el netplan cambiando la IP antes de intentar conectarse por SSH.  
@@ -405,7 +406,7 @@ http://localhost:8080/Sistema
 
 ---
 
-### Error 5 — SSH colgado al conectar a VM2
+### Error 4 — SSH colgado al conectar a VM2
 **Qué pasó:** El comando `ssh -p 2216 frank@127.0.0.1` quedaba colgado sin respuesta.  
 **Causa:** VM2 tenía la misma IP que VM1 (`10.0.2.15`), por lo que el port forwarding no sabía a cuál VM enviar la conexión.  
 **Solución:** Cambiar primero la IP de VM2 a `10.0.2.16` directamente desde la consola de VirtualBox.  
@@ -413,7 +414,7 @@ http://localhost:8080/Sistema
 
 ---
 
-### Error 6 — VMs no se comunicaban entre sí (Error 113)
+### Error 5 — VMs no se comunicaban entre sí (Error 113)
 **Qué pasó:** La API en VM2 no podía conectarse a MariaDB en VM1. Error: `Can't connect to MySQL server on '10.0.2.15:3306' (113 - No route to host)`.  
 **Causa:** Con el adaptador NAT las VMs están aisladas entre sí — solo pueden salir a internet pero no hablarse directamente.  
 **Solución:** Agregar un segundo adaptador de red en modo **Red Interna** (`intnet`) a las 3 VMs y asignarles IPs en el rango `192.168.56.x`.  
@@ -421,7 +422,7 @@ http://localhost:8080/Sistema
 
 ---
 
-### Error 7 — UnboundLocalError: local variable 'cursor'
+### Error 6 — UnboundLocalError: local variable 'cursor'
 **Qué pasó:** La API devolvía error interno al intentar grabar un alumno.  
 **Causa:** En el código Python, si la conexión a la base de datos fallaba antes de crear el `cursor`, el bloque `finally` intentaba cerrar `cursor` que nunca había sido asignado.  
 **Solución:** Inicializar `conn = None` y `cursor = None` antes del bloque `try`, y verificar antes de cerrar: `if cursor: cursor.close()`.  
@@ -429,7 +430,7 @@ http://localhost:8080/Sistema
 
 ---
 
-### Error 8 — Dirección IP cortada en YAML (malformed address)
+### Error 7 — Dirección IP cortada en YAML (malformed address)
 **Qué pasó:** Al agregar el adaptador `enp0s8`, netplan dio error `malformed address '192.168.56.10/24'`.  
 **Causa:** Al pegar la IP desde el chat, se cortó en dos líneas quedando `192.168.` en una y `.56.10/24` en otra.  
 **Solución:** Escribir la IP manualmente en lugar de pegarla.  
